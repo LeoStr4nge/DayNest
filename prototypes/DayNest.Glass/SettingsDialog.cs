@@ -237,7 +237,7 @@ sealed partial class CalendarApp
             password.Password = "";
             if (!appearanceSaved && !closed)
             {
-                ReadAppearance(original); ApplyAppearance();
+                ReadAppearance(original);
             }
             settingsOpen = false;
             featureAppearancePreview = null;

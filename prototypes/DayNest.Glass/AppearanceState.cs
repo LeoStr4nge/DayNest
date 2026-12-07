@@ -42,8 +42,9 @@ sealed partial class CalendarApp
         var resources = Resources;
         void Set(string key, Color color)
         {
-            if (resources.ContainsKey(key) && resources[key] is SolidColorBrush brush) brush.Color = color;
-            else resources[key] = Brush(color);
+            // WinUI may reject in-place changes to theme brushes after controls
+            // have consumed them. Replace the application resource instead.
+            resources[key] = Brush(color);
         }
         foreach (string key in new[] { "AccentFillColorDefaultBrush", "AccentFillColorSecondaryBrush", "AccentFillColorTertiaryBrush", "SystemControlHighlightAccentBrush" }) Set(key, palette.Accent);
         Set("AccentTextFillColorPrimaryBrush", palette.AccentInk);
