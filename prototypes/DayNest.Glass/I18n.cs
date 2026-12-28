@@ -33,7 +33,7 @@ static partial class I18n
         ["未能同步 · "] = "Sync failed · ", ["请检查网络及日历账户后重试。"] = "Check the network and calendar account, then try again.",
         [" · 过期倒计时暂时无法移除，请稍后刷新。"] = " · Expired countdowns could not be removed. Refresh later.",
         ["日期"] = "Date", ["时间"] = "Time", ["开始"] = "Start", ["结束"] = "End",
-        ["日程标题"] = "Event title", ["备注"] = "Notes", ["日程详情"] = "Event details",
+        ["日程标题"] = "Event title", ["备注"] = "Notes", ["日程详情"] = "Event details", ["地点"] = "Location",
         ["固定到桌面"] = "Pin to desktop", ["已固定到桌面"] = "Pinned to desktop",
         ["已取消固定"] = "Unpinned", ["取消固定"] = "Unpin", ["今天"] = "Today",
         ["点击查看详情，右键可取消固定"] = "Click for details; right-click to unpin",

@@ -658,6 +658,26 @@ def event_notes(event):
     return meta.get('description', '')
 
 
+def event_location(event):
+    meta = event[4] if len(event) > 4 else {}
+    if 'location' in meta:
+        return meta['location']
+    # Older encrypted caches retain the original ICS without the location field.
+    items = event_properties(meta.get('raw', ''))
+    uid = meta.get('uid', '')
+    candidates = [item for item in items if not uid or item.get('UID', ('',))[0] == uid]
+    recurrence = meta.get('recurrence_id')
+    selected = None
+    if recurrence:
+        for item in candidates:
+            if 'RECURRENCE-ID' in item and parse_ics_datetime(*item['RECURRENCE-ID'])[0].isoformat() == recurrence:
+                selected = item
+                break
+    if selected is None:
+        selected = next((item for item in candidates if 'RECURRENCE-ID' not in item), {})
+    return decode_text(selected.get('LOCATION', ('',))[0])
+
+
 def parse_events(raw, calendar_name, range_start, range_end, resource=None, calendar_url=None):
     items = event_properties(raw)
     overrides = set()
@@ -684,6 +704,7 @@ def parse_events(raw, calendar_name, range_start, range_end, resource=None, cale
         meta = {
             'uid': event.get('UID', ('',))[0],
             'description': decode_text(event.get('DESCRIPTION', ('',))[0]),
+            'location': decode_text(event.get('LOCATION', ('',))[0]),
             'href': resource.get('href') if resource else None,
             'etag': resource.get('etag') if resource else None,
             'raw': raw,
@@ -749,7 +770,7 @@ def ics_time(value):
     return value.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
 
 
-def new_event_ics(title, start, end, description='', *, uid=None):
+def new_event_ics(title, start, end, description='', *, uid=None, location=''):
     uid = str(uuid.UUID(uid)) if uid is not None else str(uuid.uuid4())
     now = ics_time(datetime.now(timezone.utc))
     if isinstance(start, datetime):
@@ -761,12 +782,13 @@ def new_event_ics(title, start, end, description='', *, uid=None):
         'BEGIN:VEVENT', f'UID:{uid}', f'DTSTAMP:{now}',
         *dates,
         f'SUMMARY:{escape_ics_text(title)}', f'DESCRIPTION:{escape_ics_text(description)}',
+        *([f'LOCATION:{escape_ics_text(location)}'] if location else []),
         'END:VEVENT', 'END:VCALENDAR',
     ])
     return uid, raw
 
 
-def edit_event_ics(raw, title, start, end, description=None):
+def edit_event_ics(raw, title, start, end, description=None, location=None):
     lines = unfold_ics(raw)
     if lines.count('BEGIN:VEVENT') != 1:
         raise ValueError('该日程包含多个事件，暂不支持修改')
@@ -778,6 +800,10 @@ def edit_event_ics(raw, title, start, end, description=None):
     }
     if description is not None:
         replacement['DESCRIPTION'] = f'DESCRIPTION:{escape_ics_text(description)}'
+    original_location = decode_text(event_properties(raw)[0].get('LOCATION', ('',))[0])
+    location_changed = location is not None and location != original_location
+    if location_changed and location:
+        replacement['LOCATION'] = f'LOCATION:{escape_ics_text(location)}'
     out, in_event, depth, seen = [], False, 0, set()
     for line in lines:
         if line == 'BEGIN:VEVENT':
@@ -800,6 +826,8 @@ def edit_event_ics(raw, title, start, end, description=None):
             out.append(line)
             continue
         key = line.split(':', 1)[0].split(';', 1)[0].upper()
+        if in_event and depth == 0 and location_changed and key in ('LOCATION', 'GEO', 'X-APPLE-STRUCTURED-LOCATION') and key not in replacement:
+            continue
         if in_event and depth == 0 and key in replacement:
             if key not in seen:
                 out.append(replacement[key])

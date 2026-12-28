@@ -41,6 +41,7 @@ sealed partial class CalendarApp
         var lastDay = entry.AllDay && entry.HasDuration ? entry.DisplayEnd.AddDays(-1) : entry.DisplayEnd;
         var end = new EventDateTimeField(I18n.T("结束"), lastDay, entry.AllDay);
         var notes = new TextBox { Header = I18n.T("备注"), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 110, IsReadOnly = true };
+        var location = new TextBox { Header = I18n.T("地点"), Text = entry.Location ?? "", IsReadOnly = true };
         // Assign the text after enabling multiline input, or WinUI truncates it at the first newline.
         notes.Text = entry.Notes;
         var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
@@ -64,7 +65,9 @@ sealed partial class CalendarApp
             previousStart = next;
         };
         body.Children.Add(new TextBlock { Text = I18n.FallbackName(entry.Calendar) + (entry.AllDay ? I18n.T(" · 全天") : ""), Opacity = .7 });
-        body.Children.Add(pinButton); body.Children.Add(title); body.Children.Add(start.View); body.Children.Add(end.View); body.Children.Add(timeHint); body.Children.Add(notes); body.Children.Add(message);
+        body.Children.Add(pinButton); body.Children.Add(title); body.Children.Add(start.View); body.Children.Add(end.View);
+        if (!string.IsNullOrWhiteSpace(entry.Location) || entry.Editable) body.Children.Add(location);
+        body.Children.Add(timeHint); body.Children.Add(notes); body.Children.Add(message);
         if (!entry.Editable || !entry.Deletable)
             body.Children.Add(new TextBlock { Text = I18n.T("重复日程请在原日历中处理；全天日程暂不支持编辑。若缺少版本信息，请先刷新日历。"), TextWrapping = TextWrapping.Wrap, Opacity = .7 });
         var details = new ContentDialog
@@ -99,7 +102,7 @@ sealed partial class CalendarApp
             e.Cancel = true;
             if (!editing)
             {
-                editing = true; title.IsReadOnly = notes.IsReadOnly = false;
+                editing = true; title.IsReadOnly = notes.IsReadOnly = location.IsReadOnly = false;
                 start.BeginEdit(); end.BeginEdit(); timeHint.Visibility = Visibility.Visible;
                 pinButton.IsEnabled = false;
                 details.PrimaryButtonText = I18n.T("保存修改"); details.CloseButtonText = I18n.T("取消");
@@ -116,7 +119,7 @@ sealed partial class CalendarApp
             {
                 changed = await WriteEvent("edit-event", new
                 {
-                    handle = entry.Handle, title = title.Text.Trim(), notes = notes.Text,
+                    handle = entry.Handle, title = title.Text.Trim(), notes = notes.Text, location = location.Text,
                     start = new DateTimeOffset(begin, TimeZoneInfo.Local.GetUtcOffset(begin)).ToString("O"),
                     end = new DateTimeOffset(finish, TimeZoneInfo.Local.GetUtcOffset(finish)).ToString("O")
                 }, message);

@@ -66,7 +66,7 @@ def event_view(event, config):
     pin_handle = c.protect(json.dumps(dict(purpose='pin-event', username=config['username'], connection=c.connection_config(config),
                                          event=c.serialize_events([event])[0])))
     return dict(start=event[0].isoformat(), end=meta.get('end', event[0].isoformat()), title=event[1],
-                calendar=event[2], allDay=event[3], notes=c.event_notes(event),
+                calendar=event[2], allDay=event[3], notes=c.event_notes(event), location=c.event_location(event),
                 handle=handle, pinHandle=pin_handle, key=c.event_key(event), editable=mutable and not event[3], deletable=mutable)
 
 
@@ -218,9 +218,16 @@ def mutate_event(payload, delete=False):
             except (ValueError, KeyError, TypeError):
                 raise ValueError('日期时间无效，结束时间必须晚于开始时间。')
             notes = str(payload.get('notes', ''))
-            raw = c.edit_event_ics(meta['raw'], title, start, end, notes)
+            location = payload.get('location')
+            if location is not None:
+                if not isinstance(location, str):
+                    raise ValueError('地点格式无效。')
+                if location != c.event_location(event):
+                    location = location.strip()
+            raw = c.edit_event_ics(meta['raw'], title, start, end, notes, location)
             client.put_event(href, raw, meta['etag'])
             updated = dict(meta, raw=raw, etag=None, end=end.isoformat(), description=notes,
+                           location=c.event_location((start, title, event[2], False, {'raw': raw})),
                            duration_seconds=(end-start).total_seconds())
             replacement = c.serialize_events([(start, title, event[2], False, updated)])[0]
         warning = None
@@ -293,7 +300,11 @@ def create_event(payload):
                 raise ValueError('请选择有效的日期，结束日期不能早于开始日期。')
             raise ValueError('日期时间无效，结束时间必须晚于开始时间。')
         notes = str(payload.get('notes', ''))
-        uid, raw = c.new_event_ics(title, start, end, notes, uid=request_id)
+        location = payload.get('location', '')
+        if not isinstance(location, str):
+            raise ValueError('地点格式无效。')
+        location = location.strip()
+        uid, raw = c.new_event_ics(title, start, end, notes, uid=request_id, location=location)
         client = c.CalDAV(config['username'], c.unprotect(config['password']), connection=c.connection_config(config))
         href = token['url'].rstrip('/') + '/' + uid + '.ics'
         # A stable UID per form plus If-None-Match prevents duplicate creation
@@ -309,7 +320,7 @@ def create_event(payload):
                 cache = dict(username=config['username'], connection=c.connection_config(config), pins=[])
             cache['months'] = {}
             meta = dict(raw=raw, uid=uid, href=href, etag=None, calendar_url=token['url'],
-                        end=end.isoformat(), description=notes, duration_seconds=(end-start).total_seconds())
+                        end=end.isoformat(), description=notes, location=location, duration_seconds=(end-start).total_seconds())
             row = c.serialize_events([(start, title, token['name'], all_day, meta)])[0]
             cache['events'] = [e for e in cache.get('events', []) if e[4].get('href') != href] + [row]
             cache['resource_cache'] = [r for r in cache.get('resource_cache', []) if r.get('href') != href]

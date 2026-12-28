@@ -39,7 +39,7 @@ internal static class Program {
   return 0;
  }
 }
-sealed record Entry(DateTimeOffset Start, DateTimeOffset End, string Title, string Calendar, bool AllDay, string Notes, string? Handle=null, bool Editable=false, bool Deletable=false, string? PinHandle=null, string? Key=null)
+sealed record Entry(DateTimeOffset Start, DateTimeOffset End, string Title, string Calendar, bool AllDay, string Notes, string? Handle=null, bool Editable=false, bool Deletable=false, string? PinHandle=null, string? Key=null, string? Location=null)
 {
     // All-day entries carry calendar dates. Their storage offset must not shift those dates.
     public DateTime DisplayStart => AllDay ? Start.Date : Start.LocalDateTime;

@@ -27,13 +27,14 @@ sealed partial class CalendarApp
         start.BeginEdit(); end.BeginEdit();
         allDay.Checked += (_, _) => start.TimeEnabled = end.TimeEnabled = false;
         allDay.Unchecked += (_, _) => start.TimeEnabled = end.TimeEnabled = true;
+        var location = new TextBox { Header = I18n.T("地点") };
         var notes = new TextBox { Header = I18n.T("备注"), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 90 };
         var message = new TextBlock { Text = I18n.T("正在读取可用日历…"), TextWrapping = TextWrapping.Wrap };
         var retry = new Button { Content = I18n.T("重新读取日历"), Visibility = Visibility.Collapsed };
         var body = new StackPanel { Spacing = 12, Width = Math.Max(220, Math.Min(420, page.XamlRoot.Size.Width - 96)) };
         body.Children.Add(title); body.Children.Add(calendarChoice); body.Children.Add(allDay);
         body.Children.Add(start.View); body.Children.Add(end.View);
-        body.Children.Add(notes); body.Children.Add(message); body.Children.Add(retry);
+        body.Children.Add(location); body.Children.Add(notes); body.Children.Add(message); body.Children.Add(retry);
         var form = new ScrollViewer { Content = body, MaxHeight = Math.Max(180, Math.Min(440, page.XamlRoot.Size.Height - 240)) };
         var dialog = new ContentDialog
         {
@@ -101,7 +102,7 @@ sealed partial class CalendarApp
             {
                 created = await WriteEvent("create-event", new
                 {
-                    handle = target.Handle, requestId, title = title.Text.Trim(), notes = notes.Text, allDay = dateOnly,
+                    handle = target.Handle, requestId, title = title.Text.Trim(), notes = notes.Text, location = location.Text.Trim(), allDay = dateOnly,
                     start = dateOnly ? begin.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                         : new DateTimeOffset(begin, TimeZoneInfo.Local.GetUtcOffset(begin)).ToString("O"),
                     end = dateOnly ? finish.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
